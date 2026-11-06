@@ -27,6 +27,7 @@ func stageReleaseFixture(t *testing.T, cfg config, ledger rel.Ledger) rel.Ledger
 		t.Fatal(err)
 	}
 	ledger.OverlayCommit, ledger.OverlayValidated = commit, true
+	ledger.SelfHostVerified = true
 	if err := rel.Save(cfg.state, ledger); err != nil {
 		t.Fatal(err)
 	}

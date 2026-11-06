@@ -35,4 +35,15 @@ the overlay push.
 The ledger records the overlay commit before its push, so an interrupted push
 can resume. Calling publish again after completion is harmless.
 
+Overlay verification also runs `make test-live-phase-contract`, which requires
+the EAPI 7/8/9 Portage comparisons and real completion QA regression without
+silently skipping missing reference prerequisites.
+It then runs `make test-live-self-host` in the pinned source
+tree with `ARISE_SELF_EBUILD` and `ARISE_SELF_DISTFILES` pointing at the staged
+source ebuild and verified archives. Arise must build and install itself into a
+disposable root through its own rebuild driver before publication is allowed.
+The ledger records this gate independently. Older prepared ledgers without
+that evidence must be verified again; already completed releases remain
+idempotent publication retries.
+
 The final live-system install is deliberately outside this tool.

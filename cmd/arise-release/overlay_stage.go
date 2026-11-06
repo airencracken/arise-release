@@ -12,7 +12,7 @@ import (
 )
 
 func prepareOverlay(cfg config, ledger *rel.Ledger) error {
-	if ledger.OverlayValidated {
+	if ledger.OverlayValidated && (ledger.SelfHostVerified || ledger.OverlayPublished) {
 		return checkPreparedOverlay(cfg, *ledger)
 	}
 	work, err := os.MkdirTemp("", "arise-release-stage-"+cfg.version+"-")
@@ -86,6 +86,7 @@ func prepareOverlay(cfg config, ledger *rel.Ledger) error {
 		}
 	}
 	ledger.OverlayCommit, ledger.OverlayValidated = commit, true
+	ledger.SelfHostVerified = true
 	if err := checkPreparedOverlay(cfg, *ledger); err != nil {
 		return err
 	}

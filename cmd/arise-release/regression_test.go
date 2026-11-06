@@ -76,6 +76,7 @@ func TestAuditSourcePublicationRetryAfterPushFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	ledger.OverlayCommit, ledger.OverlayValidated = commit, true
+	ledger.SelfHostVerified = true
 	if err := rel.Save(cfg.state, ledger); err != nil {
 		t.Fatal(err)
 	}

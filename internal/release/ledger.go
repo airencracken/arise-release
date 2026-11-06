@@ -28,6 +28,7 @@ type Ledger struct {
 	BinaryPublished  bool   `json:"binary_published"`
 	OverlayCommit    string `json:"overlay_commit,omitempty"`
 	OverlayValidated bool   `json:"overlay_validated,omitempty"`
+	SelfHostVerified bool   `json:"self_host_verified,omitempty"`
 	OverlayPublished bool   `json:"overlay_published"`
 }
 

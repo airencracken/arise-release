@@ -247,13 +247,16 @@ func publish(cfg config) error {
 	if !ledger.Verified {
 		return errors.New("release has not passed verify")
 	}
-	if !ledger.OverlayValidated {
+	if !ledger.OverlayValidated || (!ledger.SelfHostVerified && !ledger.OverlayPublished) {
 		if err := prepareOverlay(cfg, &ledger); err != nil {
 			return err
 		}
 	}
 	if err := checkPreparedOverlay(cfg, ledger); err != nil {
 		return err
+	}
+	if !ledger.SelfHostVerified && !ledger.OverlayPublished {
+		return errors.New("release has not passed Arise self-host verification")
 	}
 	if _, err := loadAndCheck(cfg, true); err != nil {
 		return err
@@ -460,7 +463,13 @@ func validateOverlay(cfg config) error {
 	if err := run(cfg.overlay, env, "ebuild", target, "clean", "unpack", "compile", "test"); err != nil {
 		return err
 	}
-	return run(cfg.overlay, env, "ebuild", binaryTarget, "clean", "unpack", "prepare")
+	if err := run(cfg.overlay, env, "ebuild", binaryTarget, "clean", "unpack", "prepare"); err != nil {
+		return err
+	}
+	if err := run(cfg.arise, nil, "make", "test-live-phase-contract"); err != nil {
+		return err
+	}
+	return run(cfg.arise, []string{"ARISE_SELF_EBUILD=" + target, "ARISE_SELF_DISTFILES=" + dist}, "make", "test-live-self-host")
 }
 
 func loadAndCheck(cfg config, withArtifact bool) (rel.Ledger, error) {
