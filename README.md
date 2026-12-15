@@ -48,3 +48,12 @@ that evidence must be verified again; already completed releases remain
 idempotent publication retries.
 
 The final live-system install is deliberately outside this tool.
+
+## PMS release policy
+
+0.0.69 is available for fixes and conformance work. Publication of 0.0.70
+and subsequent releases is blocked until the full PMS audit for EAPIs
+7, 8 and 9 is complete. Preparation and verification can still run.
+Replace the hold with the reviewed conformance suite when the
+[Arise criteria](https://github.com/airencracken/arise/blob/master/docs/compatibility/PMS.md)
+are met. A previously verified ledger cannot bypass the hold.
