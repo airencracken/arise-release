@@ -12,9 +12,9 @@ import (
 
 func TestOverlayVerificationRequiresAriseSelfHost(t *testing.T) {
 	for _, scenario := range []struct {
-		name                    string
-		phaseStatus, selfStatus int
-	}{{"pass", 0, 0}, {"phase contract fails", 17, 0}, {"self host fails", 0, 23}} {
+		name                                 string
+		phaseStatus, selfStatus, imageStatus int
+	}{{"pass", 0, 0, 0}, {"phase contract fails", 17, 0, 0}, {"self host fails", 0, 23, 0}, {"binary install fails", 0, 0, 19}} {
 		t.Run(scenario.name, func(t *testing.T) {
 			status := scenario.selfStatus
 			base := t.TempDir()
@@ -31,7 +31,11 @@ func TestOverlayVerificationRequiresAriseSelfHost(t *testing.T) {
 				}
 			}
 			for name, script := range map[string]string{
-				"ebuild":    "#!/bin/bash\nexit 0\n",
+				"ebuild": "#!/bin/bash\nexit 0\n",
+				"bwrap": `#!/bin/bash
+[[ " $* " == *" --unshare-all "* && ${!#} == install ]] || exit 61
+exit "${IMAGE_STATUS:-0}"
+`,
 				"egencache": "#!/bin/bash\nexit 0\n",
 				"make": `#!/bin/bash
 [[ $1 == check ]] && exit 0
@@ -51,7 +55,17 @@ exit "$SELF_GATE_STATUS"
 			t.Setenv("SELF_GATE_LOG", log)
 			t.Setenv("SELF_GATE_STATUS", strconv.Itoa(status))
 			t.Setenv("PHASE_GATE_STATUS", strconv.Itoa(scenario.phaseStatus))
+			t.Setenv("IMAGE_STATUS", strconv.Itoa(scenario.imageStatus))
 			err := validateOverlay(cfg)
+			if scenario.imageStatus != 0 {
+				if err == nil || !strings.Contains(err.Error(), "bwrap") || !strings.Contains(err.Error(), "exit status 19") {
+					t.Fatalf("binary installation failure ignored: %v", err)
+				}
+				if _, err := os.Stat(log); !os.IsNotExist(err) {
+					t.Fatal("self-host ran after binary install failed")
+				}
+				return
+			}
 			if scenario.phaseStatus != 0 {
 				if err == nil || !strings.Contains(err.Error(), "make test-live-phase-contract") {
 					t.Fatalf("failed phase contract did not stop verification: %v", err)
@@ -84,7 +98,11 @@ func TestPreparedLedgerWithoutSelfHostCannotPublish(t *testing.T) {
 	}
 	fake := t.TempDir()
 	for name, script := range map[string]string{
-		"ebuild":    "#!/bin/bash\nexit 0\n",
+		"ebuild": "#!/bin/bash\nexit 0\n",
+		"bwrap": `#!/bin/bash
+[[ " $* " == *" --unshare-all "* && ${!#} == install ]] || exit 61
+exit "${IMAGE_STATUS:-0}"
+`,
 		"egencache": "#!/bin/bash\nexit 0\n",
 		"make":      "#!/bin/bash\n[[ $1 == check || $1 == test-live-phase-contract ]] && exit 0\n[[ $1 == test-live-self-host ]] && exit 23\nexit 61\n",
 	} {

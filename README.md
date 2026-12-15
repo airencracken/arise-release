@@ -36,7 +36,8 @@ the overlay push.
 The ledger records the overlay commit before its push, so an interrupted push
 can resume. Calling publish again after completion is harmless.
 
-Overlay verification also runs `make test-live-phase-contract`, which requires
+Overlay verification uses Bubblewrap with unprivileged user namespaces to
+install the binary ebuild into a private offline image. It also runs `make test-live-phase-contract`, which requires
 the EAPI 7/8/9 Portage comparisons and real completion QA regression without
 silently skipping missing reference prerequisites.
 It then runs `make test-live-self-host` in the pinned source

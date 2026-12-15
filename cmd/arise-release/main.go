@@ -489,7 +489,15 @@ func validateOverlay(cfg config) error {
 	if err := run(cfg.overlay, env, "ebuild", target, "clean", "unpack", "compile", "test"); err != nil {
 		return err
 	}
-	if err := run(cfg.overlay, env, "ebuild", binaryTarget, "clean", "unpack", "prepare", "install"); err != nil {
+	// dobin sets file ownership even in the image. Map the invoking user to
+	// root only inside an offline namespace. Keep the overlay read-only.
+	binaryEnv := []string{"DISTDIR=" + dist, "PORTAGE_TMPDIR=" + portage, "USE=test",
+		"PORTAGE_USERNAME=root", "PORTAGE_GRPNAME=root", "FEATURES=-userfetch -userpriv -parallel-fetch"}
+	if err := run(cfg.overlay, binaryEnv, "bwrap", "--die-with-parent", "--unshare-all",
+		"--uid", "0", "--gid", "0", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+		"--tmpfs", "/tmp", "--bind", portage, portage, "--bind", dist, dist,
+		"--ro-bind", cfg.overlay, cfg.overlay, "--chdir", cfg.overlay,
+		"ebuild", binaryTarget, "clean", "unpack", "prepare", "install"); err != nil {
 		return err
 	}
 	if err := run(cfg.arise, nil, "make", "test-live-phase-contract"); err != nil {
