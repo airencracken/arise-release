@@ -35,6 +35,7 @@ src_prepare() {
 	local reported_version
 	[[ -x arise ]] || die "release bundle is missing executable arise"
 	[[ -f arise.1 ]] || die "release bundle is missing arise.1"
+	[[ -s arise.info ]] || die "release bundle is missing arise.info"
 	[[ -f arise-completion.bash ]] || die "release bundle is missing Bash completion"
 	[[ -f arise-artifact-manifest.json ]] || die "release bundle is missing its provenance manifest"
 	reported_version=$(./arise --version) || die "could not execute release binary"
@@ -47,6 +48,7 @@ src_prepare() {
 src_install() {
 	dobin arise
 	doman arise.1
+	doinfo arise.info
 	newbashcomp arise-completion.bash arise
 	dodoc README.md LICENSE arise-artifact-manifest.json
 }

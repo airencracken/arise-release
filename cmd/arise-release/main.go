@@ -174,6 +174,14 @@ func prepareBinaryArtifact(cfg config, sourceCommit string) (string, string, err
 	if err := os.Mkdir(root, 0o755); err != nil {
 		return "", "", err
 	}
+	// Ship a single offline manual even when the rescue root lacks Texinfo.
+	info := filepath.Join(root, "arise.info")
+	if err := run(cfg.arise, []string{"SOURCE_DATE_EPOCH=" + epochText, "LC_ALL=C", "TZ=UTC"}, "texi2any", "--info", "--no-split", "-o", info, "arise.texi"); err != nil {
+		return "", "", fmt.Errorf("build Info manual: %w", err)
+	}
+	if err := os.Chmod(info, 0644); err != nil {
+		return "", "", err
+	}
 	files := []struct {
 		source, target string
 		mode           os.FileMode
@@ -463,7 +471,7 @@ func validateOverlay(cfg config) error {
 	if err := run(cfg.overlay, env, "ebuild", target, "clean", "unpack", "compile", "test"); err != nil {
 		return err
 	}
-	if err := run(cfg.overlay, env, "ebuild", binaryTarget, "clean", "unpack", "prepare"); err != nil {
+	if err := run(cfg.overlay, env, "ebuild", binaryTarget, "clean", "unpack", "prepare", "install"); err != nil {
 		return err
 	}
 	if err := run(cfg.arise, nil, "make", "test-live-phase-contract"); err != nil {

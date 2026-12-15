@@ -193,6 +193,7 @@ func TestPrepareBinaryArtifactIsReproducibleAndComplete(t *testing.T) {
 import "fmt"
 func main() { fmt.Println("arise 0.0.23") }
 `,
+		"arise.texi":                 "\\input texinfo\n@setfilename arise.info\n@node Top\n@top Arise\n@example\narise --pretend install app-editors/vim\n@end example\n@bye\n",
 		"arise.1":                    ".TH ARISE 1\n",
 		"misc/arise-completion.bash": "complete -W sync arise\n",
 		"README.md":                  "# Arise\n",
@@ -251,12 +252,23 @@ func main() { fmt.Println("arise 0.0.23") }
 		t.Fatal(err)
 	}
 	for _, required := range []string{
-		"arise", "arise.1", "arise-completion.bash", "arise-artifact-manifest.json", "README.md", "LICENSE",
+		"arise", "arise.1", "arise.info", "arise-completion.bash", "arise-artifact-manifest.json", "README.md", "LICENSE",
 	} {
 		if !strings.Contains(listing, "/"+required) {
 			t.Errorf("binary bundle is missing %s: %s", required, listing)
 		}
 	}
+	manual, err := output(repository, "tar", "-xOJf", second, "arise-bin-"+cfg.version+"-linux-amd64/arise.info")
+	if err != nil || !strings.Contains(manual, "arise --pretend install app-editors/vim") {
+		t.Fatalf("missing Info usage example: %v, %q", err, manual)
+	}
+	if err := os.WriteFile(filepath.Join(repository, "arise.texi"), []byte("@invalidAriseDirective{}\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := prepareBinaryArtifact(cfg, commit); err == nil {
+		t.Fatal("invalid Info source accepted")
+	}
+
 }
 
 func TestOverlayPublicationPushesWorktreeHeadToMaster(t *testing.T) {

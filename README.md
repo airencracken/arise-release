@@ -18,7 +18,8 @@ to a branch before verification so GitHub can serve its pinned source archive.
 
 `prepare` requires a clean, committed source version bump and creates both the
 vendor artifact and the reproducible static `linux-amd64` binary bundle with an
-embedded provenance manifest. `verify` runs static, correctness, vet, race,
+embedded provenance manifest. Install Texinfo on the release host to
+build the offline Info manual. The binary package ships it precompiled. `verify` runs static, correctness, vet, race,
 benchmark, and reproducible offline gates. It renders and validates the overlay
 in a private copy, retains one previous fallback version, and creates a pinned
 commit on `release/arise-VERSION` without changing the caller's overlay checkout.
