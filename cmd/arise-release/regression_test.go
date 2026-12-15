@@ -12,7 +12,7 @@ import (
 func auditReleaseFixture(t *testing.T) (config, rel.Ledger) {
 	t.Helper()
 	base := t.TempDir()
-	cfg := config{version: "0.0.69", arise: filepath.Join(base, "source"), overlay: filepath.Join(base, "overlay"), state: filepath.Join(base, "ledger.json")}
+	cfg := config{version: "0.0.67", arise: filepath.Join(base, "source"), overlay: filepath.Join(base, "overlay"), state: filepath.Join(base, "ledger.json")}
 	for _, d := range []string{cfg.arise, cfg.overlay} {
 		if err := os.MkdirAll(d, 0755); err != nil {
 			t.Fatal(err)
@@ -42,8 +42,8 @@ func auditReleaseFixture(t *testing.T) (config, rel.Ledger) {
 	if err := os.MkdirAll(filepath.Join(cfg.arise, "dist"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	a := filepath.Join(cfg.arise, "dist", "arise-0.0.69-vendor.tar.xz")
-	bin := filepath.Join(cfg.arise, "dist", "arise-bin-0.0.69-linux-amd64.tar.xz")
+	a := filepath.Join(cfg.arise, "dist", "arise-0.0.67-vendor.tar.xz")
+	bin := filepath.Join(cfg.arise, "dist", "arise-bin-0.0.67-linux-amd64.tar.xz")
 	for _, p := range []string{a, bin} {
 		if err := os.WriteFile(p, []byte("audit artifact"), 0644); err != nil {
 			t.Fatal(err)
@@ -84,7 +84,7 @@ func TestAuditSourcePublicationRetryAfterPushFailure(t *testing.T) {
 	if first == nil {
 		t.Fatal("missing origin unexpectedly pushed")
 	}
-	if _, err := output(cfg.arise, "git", "rev-parse", "refs/tags/v0.0.69"); err != nil {
+	if _, err := output(cfg.arise, "git", "rev-parse", "refs/tags/v0.0.67"); err != nil {
 		t.Fatalf("test did not reach the tag/push boundary: %v; publication: %v", err, first)
 	}
 	second := publish(cfg)
@@ -150,12 +150,12 @@ func TestAuditPublicationWaitsForOverlayValidation(t *testing.T) {
 }
 
 func TestPMSPublicationBoundary(t *testing.T) {
-	for _, version := range []string{"0.0.68", "0.0.69"} {
+	for _, version := range []string{"0.0.66", "0.0.67"} {
 		if err := checkPMSRelease(version); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, version := range []string{"0.0.70", "0.0.071", "0.0.100", "0.1.0", "1.0.0", "0.0.18446744073709551616"} {
+	for _, version := range []string{"0.0.68", "0.0.69", "0.0.70", "0.0.071", "0.0.100", "0.1.0", "1.0.0", "0.0.18446744073709551616"} {
 		// No ledger or repositories. The gate must precede all publication work.
 		err := publish(config{version: version})
 		if err == nil || !strings.Contains(err.Error(), "PMS conformance") {

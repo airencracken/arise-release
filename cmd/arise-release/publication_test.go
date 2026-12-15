@@ -66,7 +66,7 @@ func TestPublicationReconcilesCompletedRemoteSteps(t *testing.T) {
 		t.Fatalf("completed publication retry: %v", err)
 	}
 	for _, repo := range []string{"airencracken/arise", "airencracken/arise-overlay-assets"} {
-		draft := filepath.Join(fixture, strings.ReplaceAll(repo, "/", "_"), "v0.0.69", ".draft")
+		draft := filepath.Join(fixture, strings.ReplaceAll(repo, "/", "_"), "v0.0.67", ".draft")
 		if err := os.WriteFile(draft, nil, 0644); err != nil {
 			t.Fatal(err)
 		}
@@ -74,7 +74,7 @@ func TestPublicationReconcilesCompletedRemoteSteps(t *testing.T) {
 	if err := rel.Save(cfg.state, ledger); err != nil {
 		t.Fatal(err)
 	}
-	draftBinary := filepath.Join(fixture, "airencracken_arise", "v0.0.69", filepath.Base(ledger.BinaryArtifact))
+	draftBinary := filepath.Join(fixture, "airencracken_arise", "v0.0.67", filepath.Base(ledger.BinaryArtifact))
 	if err := os.WriteFile(draftBinary, []byte("conflicting draft payload"), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestPublicationReconcilesCompletedRemoteSteps(t *testing.T) {
 		t.Fatalf("conflicting draft asset accepted: %v", err)
 	}
 	for _, repo := range []string{"airencracken/arise", "airencracken/arise-overlay-assets"} {
-		draft := filepath.Join(fixture, strings.ReplaceAll(repo, "/", "_"), "v0.0.69", ".draft")
+		draft := filepath.Join(fixture, strings.ReplaceAll(repo, "/", "_"), "v0.0.67", ".draft")
 		if _, err := os.Stat(draft); err != nil {
 			t.Fatalf("conflicting assets caused draft publication: %s: %v", repo, err)
 		}
@@ -105,13 +105,13 @@ func TestPublicationReconcilesCompletedRemoteSteps(t *testing.T) {
 		t.Fatalf("retry duplicated immutable publication: %s", events)
 	}
 	for _, repo := range []string{"airencracken/arise", "airencracken/arise-overlay-assets"} {
-		draft := filepath.Join(fixture, strings.ReplaceAll(repo, "/", "_"), "v0.0.69", ".draft")
+		draft := filepath.Join(fixture, strings.ReplaceAll(repo, "/", "_"), "v0.0.67", ".draft")
 		if _, err := os.Stat(draft); !os.IsNotExist(err) {
 			t.Fatalf("prepared draft remains unpublished: %s: %v", repo, err)
 		}
 	}
 	// Existing assets must be checked, rather than blindly accepting a name.
-	published := filepath.Join(fixture, "airencracken_arise", "v0.0.69", filepath.Base(ledger.BinaryArtifact))
+	published := filepath.Join(fixture, "airencracken_arise", "v0.0.67", filepath.Base(ledger.BinaryArtifact))
 	if err := os.WriteFile(published, []byte("different payload"), 0644); err != nil {
 		t.Fatal(err)
 	}

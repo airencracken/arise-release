@@ -247,7 +247,7 @@ func verify(cfg config) error {
 	return rel.Save(cfg.state, ledger)
 }
 
-// Publication is held from 0.0.70 until the full conformance suite is
+// Publication is held from 0.0.68 until the full conformance suite is
 // reviewed. Replace this hold with that suite, never a flag or ledger bit.
 // Preparation and verification remain available for testing candidates.
 func checkPMSRelease(version string) error {
@@ -256,7 +256,7 @@ func checkPMSRelease(version string) error {
 	}
 	components := strings.Split(version, ".")
 	patch, err := strconv.ParseUint(components[2], 10, 64)
-	if err != nil || components[0] != "0" || components[1] != "0" || patch >= 70 {
+	if err != nil || components[0] != "0" || components[1] != "0" || patch >= 68 {
 		return fmt.Errorf("publication of %s requires full PMS conformance for EAPIs 7, 8 and 9 (see docs/compatibility/PMS.md in Arise)", version)
 	}
 	return nil
