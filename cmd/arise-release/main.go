@@ -228,8 +228,43 @@ func verify(cfg config) error {
 	if err != nil {
 		return err
 	}
+	// A failed packaging check can resume from a complete, pinned host run.
+	if requiresPMS(cfg.version) && ledger.PMSDigest != "" {
+		if err := checkPMS(cfg, ledger); err != nil {
+			return err
+		}
+	} else {
+		if err := verifyHost(cfg, &ledger); err != nil {
+			return err
+		}
+		if requiresPMS(cfg.version) {
+			ledger.Verified = false
+			if err := rel.Save(cfg.state, ledger); err != nil {
+				return err
+			}
+		}
+	}
+	if err := prepareOverlay(cfg, &ledger); err != nil {
+		return err
+	}
+	if _, err := loadAndCheck(cfg, true); err != nil {
+		return err
+	}
+	ledger.Verified = true
+	return rel.Save(cfg.state, ledger)
+}
+
+func verifyHost(cfg config, ledger *rel.Ledger) error {
+	checks := []string{"make", "static", "test", "vet", "test-race"}
+	if requiresPMS(cfg.version) {
+		if err := verifyPMS(cfg, ledger); err != nil {
+			return fmt.Errorf("PMS conformance: %w", err)
+		}
+		// The PMS run already exercises every package under -race.
+		checks = []string{"make", "static", "test", "vet"}
+	}
 	for _, args := range [][]string{
-		{"make", "static", "test", "vet", "test-race"},
+		checks,
 		{"make", "bench-quick"},
 		{"make", "test-vendor-artifact", "VERSION=" + cfg.version},
 	} {
@@ -240,35 +275,28 @@ func verify(cfg config) error {
 	if _, err := loadAndCheck(cfg, true); err != nil {
 		return err
 	}
-	if err := prepareOverlay(cfg, &ledger); err != nil {
-		return err
-	}
-	ledger.Verified = true
-	return rel.Save(cfg.state, ledger)
-}
-
-// Publication is held from 0.0.68 until the full conformance suite is
-// reviewed. Replace this hold with that suite, never a flag or ledger bit.
-// Preparation and verification remain available for testing candidates.
-func checkPMSRelease(version string) error {
-	if !versionPattern.MatchString(version) {
-		return fmt.Errorf("invalid release version %q", version)
-	}
-	components := strings.Split(version, ".")
-	patch, err := strconv.ParseUint(components[2], 10, 64)
-	if err != nil || components[0] != "0" || components[1] != "0" || patch >= 68 {
-		return fmt.Errorf("publication of %s requires full PMS conformance for EAPIs 7, 8 and 9 (see docs/compatibility/PMS.md in Arise)", version)
-	}
 	return nil
 }
 
-func publish(cfg config) error {
-	if err := checkPMSRelease(cfg.version); err != nil {
-		return err
+// Preserve retries of historical releases, including pre-audit ledgers.
+func requiresPMS(version string) bool {
+	if !versionPattern.MatchString(version) {
+		return true
 	}
+	components := strings.Split(version, ".")
+	patch, err := strconv.ParseUint(components[2], 10, 64)
+	return err != nil || components[0] != "0" || components[1] != "0" || patch >= 68
+}
+
+func publish(cfg config) error {
 	ledger, err := loadAndCheck(cfg, true)
 	if err != nil {
 		return err
+	}
+	if requiresPMS(cfg.version) {
+		if err := checkPMS(cfg, ledger); err != nil {
+			return fmt.Errorf("PMS conformance: %w", err)
+		}
 	}
 	if !ledger.Verified {
 		return errors.New("release has not passed verify")

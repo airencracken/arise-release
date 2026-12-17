@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Bind PMS, interoperability and recovery results to the exact build and replay
+  the audit before publication. Require two fresh guest runs during verification.
+- Build the Info manual into the static bundle, check binary installation in
+  an offline namespace and support archive builds without Git metadata.
+
 ## v0.1.2
 
 - Uses GitHub CLI's boolean-flag syntax for draft publication and checks that

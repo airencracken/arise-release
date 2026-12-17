@@ -5,9 +5,9 @@ This repository owns cross-repository release orchestration for
 immutable packaging-assets repository.
 
 ```sh
-go run ./cmd/arise-release prepare 0.0.38
-go run ./cmd/arise-release verify 0.0.38
-go run ./cmd/arise-release publish 0.0.38
+go run ./cmd/arise-release prepare 0.1.0
+go run ./cmd/arise-release verify 0.1.0
+go run ./cmd/arise-release publish 0.1.0
 ```
 
 By default the tool expects sibling `arise` and `arise-overlay` repositories.
@@ -52,9 +52,30 @@ The final live-system install is deliberately outside this tool.
 
 ## PMS release policy
 
-Publication is blocked from 0.0.68 onward until the full PMS audit
-for EAPIs 7, 8 and 9 is complete. Preparation and verification can
-still run.
-Replace the hold with the reviewed conformance suite when the
-[Arise criteria](https://github.com/airencracken/arise/blob/master/docs/compatibility/PMS.md)
-are met. A previously verified ledger cannot bypass the hold.
+For versions starting at 0.0.68, `verify` requires two absolute paths.
+
+- `ARISE_PMS_SPEC_DIR` contains `pms7.html`, `pms8.html` and `pms9.html`.
+  The [review](https://github.com/airencracken/arise/blob/master/docs/compatibility/PMS_REVIEW.md#before-claiming-compliance)
+  pins all three SHA-256 values.
+- `ARISE_PMS_GUEST_RUNNER` is the executable that boots your isolated
+  guests. It receives the probe name and the absolute path to a static
+  test executable built from the clean release checkout. For `ownership`,
+  run the merge binary with `-test.v -test.run '^TestPMSGuest'` in an
+  enforcing SELinux guest and print `SELinux enforcing 1` after checking
+  enforcement. For `userpriv`, run the rebuild binary as root with
+  `-test.v -test.run '^TestPMSGuest(Userpriv|PhaseAccess)$'` in a Gentoo
+  guest with the portage account, runuser and sandbox. Write the verbose
+  test log to stdout, diagnostics to stderr, and fail on guest errors.
+  See [guest setup](https://github.com/airencracken/arise/blob/master/docs/compatibility/PMS.md#check-installed-files).
+
+The publisher captures a fresh race-enabled run of all packages. The
+source checkout supplies the three manifests, the prose inventory, the
+audit code and the Gentooling version. A failed or missing mandatory test,
+a skipped prerequisite or a table mismatch blocks publication.
+
+Keep the private `.pms-<digest>` directory beside the ledger. The digest
+covers the source commit, version, overlay base, both artifacts, the
+specifications, both guest logs and the Go events. After the host checks
+pass, a packaging retry can replay that evidence. `publish` checks the
+digest and repeats the full audit and table comparison before creating
+a tag. An old verified ledger alone cannot authorize a new version.

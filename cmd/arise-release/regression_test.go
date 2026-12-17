@@ -151,15 +151,23 @@ func TestAuditPublicationWaitsForOverlayValidation(t *testing.T) {
 
 func TestPMSPublicationBoundary(t *testing.T) {
 	for _, version := range []string{"0.0.66", "0.0.67"} {
-		if err := checkPMSRelease(version); err != nil {
-			t.Fatal(err)
+		if requiresPMS(version) {
+			t.Fatal(version)
 		}
 	}
 	for _, version := range []string{"0.0.68", "0.0.69", "0.0.70", "0.0.071", "0.0.100", "0.1.0", "1.0.0", "0.0.18446744073709551616"} {
-		// No ledger or repositories. The gate must precede all publication work.
-		err := publish(config{version: version})
+		cfg, l := auditReleaseFixture(t)
+		cfg.version, l.Version = version, version
+		l.OverlayValidated, l.SelfHostVerified = true, true
+		if err := rel.Save(cfg.state, l); err != nil {
+			t.Fatal(err)
+		}
+		err := publish(cfg)
 		if err == nil || !strings.Contains(err.Error(), "PMS conformance") {
-			t.Errorf("publish(%q) = %v, want PMS hold", version, err)
+			t.Errorf("publish(%q) = %v, want missing PMS evidence rejection", version, err)
+		}
+		if _, err := output(cfg.arise, "git", "rev-parse", "--verify", "refs/tags/v"+version); err == nil {
+			t.Fatal("tag created before PMS proof")
 		}
 	}
 }

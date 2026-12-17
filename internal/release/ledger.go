@@ -13,6 +13,7 @@ import (
 const Schema = 1
 
 type Ledger struct {
+	PMSDigest        string `json:"pms_digest,omitempty"`
 	Schema           int    `json:"schema"`
 	Version          string `json:"version"`
 	SourceCommit     string `json:"source_commit"`
