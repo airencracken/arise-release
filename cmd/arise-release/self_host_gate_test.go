@@ -31,7 +31,14 @@ func TestOverlayVerificationRequiresAriseSelfHost(t *testing.T) {
 				}
 			}
 			for name, script := range map[string]string{
-				"ebuild": "#!/bin/bash\nexit 0\n",
+				"ebuild": `#!/bin/bash
+if [[ $* == *" compile test" ]]; then
+	[[ -d $PORTAGE_TMPDIR ]] || exit 50
+	touch "$PORTAGE_TMPDIR/finished-build" || exit 51
+	printf '%s' "$PORTAGE_TMPDIR" > "$PORTAGE_BUILD_LOG" || exit 52
+fi
+exit 0
+`,
 				"bwrap": `#!/bin/bash
 [[ " $* " == *" --unshare-all "* && ${!#} == install ]] || exit 61
 exit "${IMAGE_STATUS:-0}"
@@ -39,7 +46,10 @@ exit "${IMAGE_STATUS:-0}"
 				"egencache": "#!/bin/bash\nexit 0\n",
 				"make": `#!/bin/bash
 [[ $1 == check ]] && exit 0
-[[ $1 == test-live-phase-contract ]] && exit "$PHASE_GATE_STATUS"
+if [[ $1 == test-live-phase-contract ]]; then
+	[[ -s $PORTAGE_BUILD_LOG && ! -e $(cat "$PORTAGE_BUILD_LOG")/finished-build ]] || exit 53
+	exit "$PHASE_GATE_STATUS"
+fi
 [[ $1 == test-live-self-host ]] || exit 61
 [[ -f $ARISE_SELF_EBUILD && -f $ARISE_SELF_DISTFILES/arise-0.0.49-vendor.tar.xz ]] || exit 62
 printf '%s\n%s\n' "$PWD" "$ARISE_SELF_EBUILD" > "$SELF_GATE_LOG"
@@ -53,6 +63,7 @@ exit "$SELF_GATE_STATUS"
 			log := filepath.Join(base, "self-host.log")
 			t.Setenv("PATH", fake+string(os.PathListSeparator)+os.Getenv("PATH"))
 			t.Setenv("SELF_GATE_LOG", log)
+			t.Setenv("PORTAGE_BUILD_LOG", filepath.Join(base, "portage.log"))
 			t.Setenv("SELF_GATE_STATUS", strconv.Itoa(status))
 			t.Setenv("PHASE_GATE_STATUS", strconv.Itoa(scenario.phaseStatus))
 			t.Setenv("IMAGE_STATUS", strconv.Itoa(scenario.imageStatus))

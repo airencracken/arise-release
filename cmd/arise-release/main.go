@@ -528,6 +528,12 @@ func validateOverlay(cfg config) error {
 		"ebuild", binaryTarget, "clean", "unpack", "prepare", "install"); err != nil {
 		return err
 	}
+	// Only the verified distfiles and staged ebuild are needed from here.
+	// Keeping Portage's build and Go caches through the next full build
+	// can exhaust the scratch filesystem and trip Arise's storage floor.
+	if err := os.RemoveAll(portage); err != nil {
+		return fmt.Errorf("clean private Portage staging directory: %w", err)
+	}
 	if err := run(cfg.arise, nil, "make", "test-live-phase-contract"); err != nil {
 		return err
 	}
